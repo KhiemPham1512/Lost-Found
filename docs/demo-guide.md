@@ -2,6 +2,8 @@
 
 Bộ dữ liệu được chuẩn bị ngày **01/12/2026**. Mục tiêu buổi demo là chứng minh: **tìm thấy thông tin phù hợp → đối chiếu chủ sở hữu → được cho phép liên hệ → trao trả có xác nhận của cả hai bên**. Các tên, câu chuyện, ảnh và đặc điểm nhận dạng trong bộ này đều là giả lập.
 
+Phần giải thích code Android theo từng file/hàm, vòng đời, Compose, coroutine, ảnh và vị trí nằm ở [android-system-guide.md](android-system-guide.md), dành cho phần bảo vệ môn Lập trình thiết bị di động.
+
 ## 1. Mở gì để chạy demo?
 
 ### Cách dùng ngay trên hệ thống đã triển khai
