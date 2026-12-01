@@ -1019,6 +1019,16 @@ Chat khóa vẫn xem lịch sử, không chọn/gửi ảnh. Đây là trạng t
 kiểm chứng APK/thiết bị, merge và phát hành phải được ghi riêng trong PR/handoff.
 
 ### 4.6 Realtime
+
+**Android – chấm chưa đọc trên chuông Home:** chỉ báo dựa trên việc còn ít nhất
+một dòng `notifications` của user hiện tại có `read_at IS NULL`, tách biệt với số
+tin nhắn chat chưa đọc trong `my_todo_counts`. Client đọc có bộ lọc user/chưa đọc
+và `limit=1`, nên thông báo cũ ngoài trang 20 mục đầu vẫn được tính. Home nghe
+`notifications INSERT/UPDATE` theo user qua cơ chế realtime theo lifecycle hiện
+có, rồi đọc lại dưới RLS; mở lại màn và đọc bù cũng làm mới chỉ báo. Đọc hết thành
+công rồi quay về Home sẽ bỏ chấm. Lỗi đọc giữ trạng thái đã biết gần nhất; không
+coi lỗi mạng là đã đọc hết. Không thêm cột, RPC, quyền RLS hoặc push khi app đóng.
+
 Đăng ký lắng nghe sự kiện thêm dòng (INSERT):
 - `messages` lọc theo `conversation_id` (màn chat).
 - `notifications` lọc theo `user_id` (chuông thông báo).
