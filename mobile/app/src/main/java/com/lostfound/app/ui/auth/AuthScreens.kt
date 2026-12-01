@@ -1,5 +1,6 @@
 package com.lostfound.app.ui.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,15 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,16 +28,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lostfound.app.R
 import com.lostfound.app.core.network.ApiException
 import com.lostfound.app.core.session.SessionStore
 import com.lostfound.app.core.util.Validators
@@ -50,7 +48,6 @@ import com.lostfound.app.ui.components.FormField
 import com.lostfound.app.ui.components.PasswordField
 import com.lostfound.app.ui.components.PrimaryButton
 import com.lostfound.app.ui.components.TopBar
-import com.lostfound.app.ui.theme.BrandBlue
 import com.lostfound.app.ui.theme.TextSecondary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,7 +75,7 @@ fun SplashScreen(onLoggedIn: () -> Unit, onLoggedOut: () -> Unit) {
         if (ok) onLoggedIn() else onLoggedOut()
     }
     Box(
-        modifier = Modifier.fillMaxSize().background(BrandBlue),
+        modifier = Modifier.fillMaxSize().background(Color(0xFF2C5F7A)),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -91,23 +88,16 @@ fun SplashScreen(onLoggedIn: () -> Unit, onLoggedOut: () -> Unit) {
 
 @Composable
 internal fun AppLogo(light: Boolean = false) {
-    val fg = if (light) Color.White else BrandBlue
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(if (light) Color.White.copy(alpha = 0.18f) else BrandBlue.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = fg, modifier = Modifier.size(40.dp))
-        }
-        Spacer(Modifier.height(12.dp))
-        Text("Lost & Found", color = fg, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text(
-            "Tìm lại đồ thất lạc, an toàn và đúng chủ",
-            color = if (light) Color.White.copy(alpha = 0.85f) else TextSecondary,
-            textAlign = TextAlign.Center
+    // Figma's images include canvas padding; clip the canvas, not the visible mark.
+    Box(
+        modifier = Modifier.size(if (light) 273.dp else 160.dp, if (light) 212.dp else 128.dp).clipToBounds(),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(if (light) R.drawable.lost_found_logo else R.drawable.lost_found_login_logo),
+            contentDescription = "Logo Lost & Found",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.requiredSize(if (light) 424.dp else 228.dp)
         )
     }
 }
@@ -166,6 +156,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFD4D8DB))
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
