@@ -20,6 +20,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -41,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,14 +53,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lostfound.app.core.location.LatLng
+import com.lostfound.app.core.session.SessionStore
+import com.lostfound.app.core.supabase.RealtimeFilter
 import com.lostfound.app.data.model.ReportTarget
 import com.lostfound.app.data.model.TodoCounts
 import com.lostfound.app.data.repository.PostRepository
+import com.lostfound.app.data.repository.NotificationRepository
 import com.lostfound.app.data.repository.ProfileRepository
 import com.lostfound.app.data.repository.SearchParams
 import com.lostfound.app.ui.components.EmptyView
 import com.lostfound.app.ui.components.ErrorView
 import com.lostfound.app.ui.components.LoadingView
+import com.lostfound.app.ui.components.rememberRealtimeRefresh
 import com.lostfound.app.ui.feed.FeedLoader
 import com.lostfound.app.ui.feed.PagedLazyColumn
 import com.lostfound.app.ui.feed.postItems
@@ -70,10 +78,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class HomeHeader(
     val name: String? = null,
     val todo: TodoCounts = TodoCounts(),
+    val hasUnreadNotifications: Boolean = false,
     val type: String? = null,           // null = Tất cả
     val sortNearest: Boolean = false,
     val location: LatLng? = null
@@ -93,6 +105,7 @@ class HomeViewModel : ViewModel() {
         )
     }
     private var lastLoadMs = 0L
+    private val unreadLock = Mutex()
 
     init {
         feed.reload()
@@ -112,6 +125,7 @@ class HomeViewModel : ViewModel() {
     }
 
     private fun loadHeader() {
+        viewModelScope.launch { refreshUnreadNotifications() }
         viewModelScope.launch {
             runCatching { PostRepository.todoCounts() }.onSuccess { todo ->
                 _header.update { it.copy(todo = todo) }
@@ -121,6 +135,18 @@ class HomeViewModel : ViewModel() {
             runCatching { ProfileRepository.myProfile() }.onSuccess { p ->
                 if (p != null) _header.update { it.copy(name = p.shownName) }
             }
+        }
+    }
+
+    suspend fun refreshUnreadNotifications() = unreadLock.withLock {
+        val owner = SessionStore.userId ?: return@withLock
+        try {
+            val unread = NotificationRepository.hasUnread()
+            if (SessionStore.userId == owner) _header.update { it.copy(hasUnreadNotifications = unread) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep the last known indicator until a successful read; lifecycle refresh retries.
         }
     }
 
@@ -166,6 +192,14 @@ fun HomeScreen(
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val owner = SessionStore.userId
+    val notificationFilters = remember(owner) {
+        if (owner == null) emptyList() else listOf(
+            RealtimeFilter("notifications", "INSERT", "user_id=eq.$owner"),
+            RealtimeFilter("notifications", "UPDATE", "user_id=eq.$owner")
+        )
+    }
+    rememberRealtimeRefresh(notificationFilters) { vm.refreshUnreadNotifications() }
 
     LaunchedEffect(Unit) {
         vm.onResumed()
@@ -204,7 +238,14 @@ fun HomeScreen(
                             )
                         }
                         IconButton(onClick = onOpenNotifications) {
-                            Icon(Icons.Filled.Notifications, contentDescription = "Thông báo", tint = BrandBlue)
+                            BadgedBox(badge = {
+                                if (header.hasUnreadNotifications) Badge(
+                                    containerColor = ErrorRed,
+                                    modifier = Modifier.semantics { contentDescription = "Có thông báo chưa đọc" }
+                                )
+                            }) {
+                                Icon(Icons.Filled.Notifications, contentDescription = "Thông báo", tint = BrandBlue)
+                            }
                         }
                     }
                 }

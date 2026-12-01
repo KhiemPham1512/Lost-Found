@@ -33,6 +33,11 @@ data class AppNotification(
 object NotificationRepository {
     const val PAGE_SIZE = 20
 
+    suspend fun hasUnread(): Boolean = SupabaseRest.select("notifications", listOf(
+        "select" to "id", "user_id" to "eq.${SessionStore.requireUserId()}",
+        "read_at" to "is.null", "limit" to "1"
+    )).length() > 0
+
     suspend fun markRead(id: String) {
         SupabaseRest.update("notifications", listOf(
             "user_id" to "eq.${SessionStore.requireUserId()}", "id" to "eq.$id", "read_at" to "is.null"
