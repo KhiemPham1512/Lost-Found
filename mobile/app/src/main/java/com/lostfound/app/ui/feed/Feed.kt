@@ -77,6 +77,8 @@ class FeedLoader(
             it.copy(
                 loading = !pullToRefresh,
                 refreshing = pullToRefresh,
+                // job?.cancel() có thể vừa hủy loadMore đang chạy
+                loadingMore = false,
                 error = null,
                 loadMoreError = null,
                 endReached = false,

@@ -14,8 +14,8 @@ Khi ai đó hỏi "sao lại làm vậy?" thì mở file này. Các dòng dướ
 | 8 | **Đọc thẳng Supabase, ghi nghiệp vụ qua FastAPI** (ngoại lệ: tin nhắn và upload ảnh) | Bảo mật + ít code | ☐ |
 | 9 | Backend truy cập database bằng **`psycopg` và SQL trực tiếp**, không dùng ORM | Schema đã có sẵn bằng SQL kèm trigger; ORM sẽ phải mô tả lại lần nữa | ☐ |
 | 10 | Endpoint cần quyền **tra bảng `profiles`** mỗi request (tồn tại, chưa bị khóa) | Token vẫn dùng được tối đa 1 giờ sau khi bị xóa hoặc khóa | ☐ |
-| 11 | Git: `main` luôn chạy được, làm việc ở `develop`, mỗi việc một nhánh `feat/<vai>-...`, gộp bằng Pull Request | Tránh ghi đè code của nhau | ☐ |
-| 12 | Render triển khai từ nhánh **`develop`** trong lúc phát triển, đổi sang `main` gần ngày demo | B và C cần bản mới nhất | ☐ |
+| 11 | Git: mỗi việc một nhánh `feat/<vai>-...` tách từ `main`, gộp vào `main` bằng Pull Request (từ 03/12/2026; trước đó làm việc ở `develop`) | Tránh ghi đè code của nhau | ☐ |
+| 12 | Render triển khai backend và admin web từ nhánh **`main`** (đổi từ `develop` ngày 03/12/2026, gần ngày demo) | `main` là bản mới nhất; một nhánh duy nhất để tích hợp và deploy | ☐ |
 | 13 | Họp ngắn mỗi ngày, buổi tích hợp vào ngày 7, 14, 21, 28 | Theo kế hoạch 30 ngày | ☐ |
 
 ## Phân công

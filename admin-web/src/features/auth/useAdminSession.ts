@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
@@ -7,31 +7,44 @@ export function useAdminSession() {
   const [ready, setReady] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [error, setError] = useState("");
+  const lastUserId = useRef<string | null>(null); // null: no auth event yet
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setAdmin(false);
-      setReady(!next);
+      // Token refresh keeps the same user: keep the verified shell mounted.
+      const id = next?.user.id ?? "";
+      if (id !== lastUserId.current) {
+        lastUserId.current = id;
+        setAdmin(false);
+        setReady(!next);
+      }
       setSession(next);
     });
     return () => data.subscription.unsubscribe();
   }, []);
+  const userId = session?.user.id;
   useEffect(() => {
-    if (!session) return;
+    if (!userId) return;
     let current = true;
     // Outside the Auth callback: avoid waiting on the Auth SDK's own lock.
     void supabase
       .from("profiles")
       .select("role,is_banned")
-      .eq("id", session.user.id)
+      .eq("id", userId)
       .single()
       .then(async (result) => {
         if (!current) return;
+        const unreachable =
+          result.error !== null && (result.status === 0 || result.status >= 500);
         if (
           result.error ||
           result.data?.role !== "ADMIN" ||
           result.data.is_banned
         ) {
-          setError("Không có quyền quản trị hoặc tài khoản đã bị khóa");
+          setError(
+            unreachable
+              ? "Không thể kết nối. Vui lòng thử lại."
+              : "Không có quyền quản trị hoặc tài khoản đã bị khóa",
+          );
           await supabase.auth.signOut({ scope: "local" });
           if (!current) return;
           setSession(null);
@@ -44,7 +57,7 @@ export function useAdminSession() {
     return () => {
       current = false;
     };
-  }, [session]);
+  }, [userId]);
   async function login(email: string, password: string) {
     setError("");
     try {

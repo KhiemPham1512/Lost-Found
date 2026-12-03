@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -332,7 +333,7 @@ private fun BottomBar(currentRoute: String?, onSelect: (String) -> Unit) {
                         Icon(tab.icon, contentDescription = tab.label)
                     }
                 },
-                label = if (isCreate) null else ({ Text(tab.label, maxLines = 1) }),
+                label = if (isCreate) null else ({ Text(tab.label, textAlign = TextAlign.Center) }),
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,

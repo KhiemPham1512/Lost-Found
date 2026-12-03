@@ -50,8 +50,10 @@ def remove_post(
     post_id: UUID | str,
     reason: str,
     report_id: UUID | str | None = None,
-) -> None:
-    """Gỡ bài: đổi trạng thái, đóng các yêu cầu đang mở, báo cho chủ bài kèm lý do."""
+    already_ok: bool = False,
+) -> bool:
+    """Gỡ bài: đổi trạng thái, đóng các yêu cầu đang mở, báo cho chủ bài kèm lý do.
+    Trả về False khi bài đã gỡ/xóa trước đó và `already_ok` (không đổi gì)."""
     row = conn.execute(
         "select author_id, title, status from public.posts where id = %s for update",
         (post_id,),
@@ -60,6 +62,8 @@ def remove_post(
         raise HTTPException(status_code=404, detail="Không tìm thấy bài đăng")
     author_id, title, status = row
     if status in ("REMOVED", "DELETED"):
+        if already_ok:
+            return False
         raise HTTPException(
             status_code=409, detail="Bài đăng đã được gỡ hoặc xóa trước đó"
         )
@@ -82,6 +86,7 @@ def remove_post(
         post_id,
     )
     log_action(conn, admin_id, "REMOVE_POST", "POST", post_id, report_id, reason)
+    return True
 
 
 def ban_user(
@@ -90,8 +95,9 @@ def ban_user(
     user_id: UUID | str,
     reason: str,
     report_id: UUID | str | None = None,
-) -> None:
-    """Khóa tài khoản (phần database). Có hiệu lực ngay vì mọi endpoint đều tra cột is_banned."""
+) -> bool:
+    """Khóa tài khoản (phần database). Có hiệu lực ngay vì mọi endpoint đều tra cột is_banned.
+    Gọi lại khi đã khóa thì không đổi gì và trả về False, để bên gọi thử lại bước chặn ở Auth."""
     row = conn.execute(
         "select role, is_banned from public.profiles where id = %s for update",
         (user_id,),
@@ -104,7 +110,7 @@ def ban_user(
             status_code=400, detail="Không thể khóa tài khoản quản trị viên"
         )
     if is_banned:
-        raise HTTPException(status_code=409, detail="Tài khoản đã bị khóa trước đó")
+        return False
 
     conn.execute(
         "update public.profiles set is_banned = true, banned_at = now() where id = %s",
@@ -121,6 +127,7 @@ def ban_user(
         (user_id, user_id),
     )
     log_action(conn, admin_id, "BAN_USER", "USER", user_id, report_id, reason)
+    return True
 
 
 def set_auth_ban(user_id: UUID | str, banned: bool) -> bool:

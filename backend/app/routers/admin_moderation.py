@@ -43,6 +43,7 @@ def ban(
     conn: psycopg.Connection = Depends(get_conn),
 ):
     moderation.ban_user(conn, admin_id, user_id, body.reason)
+    # Gọi lại khi đã khóa: chỉ thử lại bước chặn đăng nhập ở Auth
     blocked = moderation.set_auth_ban(user_id, True)
     return {"id": str(user_id), "is_banned": True, "login_blocked": blocked}
 

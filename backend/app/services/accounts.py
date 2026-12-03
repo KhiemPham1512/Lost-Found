@@ -30,13 +30,18 @@ def make_handle(email: str, attempt: int) -> str:
 def _rollback(client: httpx.Client, user_id: str) -> None:
     """Xóa user vừa tạo ở Auth nếu bước tạo hồ sơ thất bại, để không để lại tài khoản 'mồ côi'."""
     try:
-        client.delete(f"/auth/v1/admin/users/{user_id}")
+        r = client.delete(f"/auth/v1/admin/users/{user_id}")
+        if r.status_code in (200, 204, 404):
+            return
     except httpx.HTTPError:
-        logger.error("Không xóa được user mồ côi %s, hãy xóa tay trong dashboard", user_id)
+        pass
+    logger.error("Không xóa được user mồ côi %s, hãy xóa tay trong dashboard", user_id)
 
 
 def register_user(email: str, password: str, display_name: str | None) -> dict:
-    with httpx.Client(base_url=settings.supabase_url, headers=_HEADERS, timeout=_TIMEOUT) as client:
+    with httpx.Client(
+        base_url=settings.supabase_url, headers=_HEADERS, timeout=_TIMEOUT
+    ) as client:
         # 1) Tạo user ở Supabase Auth (Supabase tự hash mật khẩu)
         r = client.post(
             "/auth/v1/admin/users",
@@ -49,25 +54,34 @@ def register_user(email: str, password: str, display_name: str | None) -> dict:
             if "weak_password" in text:
                 raise HTTPException(status_code=400, detail="Mật khẩu quá yếu")
             logger.error("Auth admin create_user lỗi: %s %s", r.status_code, r.text)
-            raise HTTPException(status_code=502, detail="Không tạo được tài khoản, thử lại sau")
+            raise HTTPException(
+                status_code=502, detail="Không tạo được tài khoản, thử lại sau"
+            )
         user_id = r.json()["id"]
 
         # 2) Tạo hồ sơ công khai (profiles). Nếu handle trùng thì thử handle khác.
-        for attempt in range(_MAX_HANDLE_TRIES):
-            handle = make_handle(email, attempt)
-            payload = {"id": user_id, "username": handle}
-            if display_name:
-                payload["display_name"] = display_name
-            p = client.post(
-                "/rest/v1/profiles",
-                headers={"Prefer": "return=minimal"},
-                json=payload,
+        try:
+            for attempt in range(_MAX_HANDLE_TRIES):
+                handle = make_handle(email, attempt)
+                payload = {"id": user_id, "username": handle}
+                if display_name:
+                    payload["display_name"] = display_name
+                p = client.post(
+                    "/rest/v1/profiles",
+                    headers={"Prefer": "return=minimal"},
+                    json=payload,
+                )
+                if p.status_code == 201:
+                    return {"user_id": user_id, "email": email, "username": handle}
+                if p.status_code != 409:
+                    logger.error("Tạo profile lỗi: %s %s", p.status_code, p.text)
+                    break
+        except httpx.HTTPError as e:
+            logger.error("Tạo profile lỗi kết nối: %s", e)
+            _rollback(client, user_id)
+            raise HTTPException(
+                status_code=502, detail="Không tạo được hồ sơ, thử lại sau"
             )
-            if p.status_code == 201:
-                return {"user_id": user_id, "email": email, "username": handle}
-            if p.status_code != 409:
-                logger.error("Tạo profile lỗi: %s %s", p.status_code, p.text)
-                break
 
         _rollback(client, user_id)
         raise HTTPException(status_code=500, detail="Không tạo được hồ sơ, thử lại sau")
