@@ -279,7 +279,7 @@ stateDiagram-v2
 ## 6. Bảo mật: những điểm chính
 
 - **Password** được Supabase Auth hash (bcrypt); ứng dụng không bao giờ lưu hay ghi log password gốc.
-- **Email và số điện thoại** không công khai: email nằm trong Supabase Auth, SĐT ở bảng riêng `user_private`, RLS chỉ cho chính chủ và admin đọc. Người khác chỉ thấy tên hiển thị và handle.
+- **Email và số điện thoại** không công khai: email nằm trong Supabase Auth, SĐT ở bảng riêng `user_private`, RLS chỉ cho chính chủ đọc (admin chỉ thấy số đã che qua backend). Người khác chỉ thấy tên hiển thị và handle.
 - **Đăng ký công khai bị tắt** ở Supabase; tài khoản chỉ được tạo qua FastAPI để kiểm tra điều kiện email/password.
 - **Câu hỏi xác minh** chỉ trả về qua FastAPI, có giới hạn số lần thử để chống dò đáp án.
 - **Tin nhắn** chỉ hai người trong cuộc đọc được. Admin chỉ xem chat bị report, qua FastAPI, và hành động này **được ghi log** (`admin_actions`).
