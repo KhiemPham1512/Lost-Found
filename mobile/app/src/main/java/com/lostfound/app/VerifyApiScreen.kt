@@ -77,13 +77,13 @@ fun VerifyApiScreen(
                 },
                 onFailure = {
                     if (it is CancellationException) throw it
-                    loadError = it.message ?: "Không tải được câu hỏi"
+                    loadError = it.userMessage()
                 }
             )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            loadError = e.message ?: "Không tải được bài đăng"
+            loadError = e.userMessage()
         }
 
         isLoading = false

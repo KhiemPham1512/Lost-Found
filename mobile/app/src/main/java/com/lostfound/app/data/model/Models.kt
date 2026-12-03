@@ -1,5 +1,7 @@
 package com.lostfound.app.data.model
 
+import java.time.OffsetDateTime
+
 /** Danh mục đồ vật (bảng categories). */
 data class Category(
     val id: Int,
@@ -33,6 +35,15 @@ data class Post(
 ) {
     val isFound: Boolean get() = type == "FOUND"
     val coverPath: String? get() = imagePaths.firstOrNull()
+
+    /** null khi bài còn nhận yêu cầu xác minh; server vẫn là nơi quyết định cuối (409). */
+    fun claimClosedReason(now: OffsetDateTime = OffsetDateTime.now()): String? = when (status) {
+        "ACTIVE" -> if (expiresAt?.let { runCatching { OffsetDateTime.parse(it) }.getOrNull() }?.isAfter(now) == false)
+            "Bài đã hết hạn, không nhận yêu cầu mới" else null
+        "RESOLVED" -> "Bài đã trao trả, không nhận yêu cầu mới"
+        "EXPIRED" -> "Bài đã hết hạn, không nhận yêu cầu mới"
+        else -> "Bài đã ẩn hoặc bị gỡ, không nhận yêu cầu mới"
+    }
 }
 
 /** Hồ sơ công khai (bảng profiles). Không có email, không có số điện thoại. */

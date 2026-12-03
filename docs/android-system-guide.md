@@ -353,7 +353,7 @@ suspend fun execute(request: Request): HttpResult = withContext(Dispatchers.IO) 
 | `HttpResult` | Tách HTTP status và body để lớp cao hơn diễn giải |
 | `ApiException(0, ...)` | Mã 0 do client quy ước cho lỗi mạng; không phải HTTP status do server trả |
 
-`Http.client` đặt connect timeout 20 giây, read/write timeout 60 giây. Dự án còn một `ApiClient` dùng HttpURLConnection với read timeout 30 giây; không nói mọi lời gọi dùng cùng timeout hoặc cùng OkHttp.
+`Http.client` đặt connect timeout 20 giây, read/write timeout 60 giây. Mọi lời gọi FastAPI (kể cả màn xác minh) đi qua `BackendApi` → `Http.client`, nên dùng chung timeout và câu báo lỗi tiếng Việt.
 
 ### 6.2 `launch`, scope và hủy công việc
 
@@ -373,7 +373,7 @@ Hủy Job không có nghĩa server hoàn tác một POST đã nhận. Lời gọ
 flowchart TD
     UI[Compose Screen] -->|sự kiện| VM[ViewModel hoặc state holder của màn]
     VM --> REPO[Repository]
-    REPO -->|nghiệp vụ| API[BackendApi / ApiClient]
+    REPO -->|nghiệp vụ| API[BackendApi]
     API --> FAST[FastAPI]
     REPO -->|đọc, RPC, chat, Storage| REST[SupabaseRest]
     REST --> CLOUD[Supabase REST/Storage + RLS]
@@ -415,7 +415,7 @@ Publishable key là cấu hình client được phép có; JWT xác định ngư
 
 ### 7.3 Đường xác minh hiện có không hoàn toàn trùng đường mạng chung
 
-[VerificationRepository.kt][verification-repo] dùng [ApiClient.kt][api-client] để lấy câu hỏi. `ApiClient` hiện dùng `HttpURLConnection`, thực hiện trong `Dispatchers.IO`, trả `Result<ApiResponse>`, đóng kết nối trong `finally`.
+[VerificationRepository.kt][verification-repo] lấy câu hỏi qua `BackendApi.questions` (OkHttp chung, lỗi qua `Http.errorMessage`), trả `Result<QuestionsResponse>`; `CancellationException` được ném lại.
 
 `Result.success(ApiResponse(...))` ở lớp này **không đồng nghĩa HTTP thành công**: status 4xx vẫn có thể nằm trong ApiResponse. Repository kiểm tra `isSuccessful` trước khi parse dữ liệu và trả `Result.failure` cho lớp UI khi cần. Khi giải thích code, phân biệt lỗi truyền tải, lỗi HTTP và lỗi parse JSON.
 
@@ -889,7 +889,6 @@ Tài liệu này giải thích code hiện có. Không suy ra mọi cơ chế đ
 [http]: ../mobile/app/src/main/java/com/lostfound/app/core/network/Http.kt
 [backend-api]: ../mobile/app/src/main/java/com/lostfound/app/core/api/BackendApi.kt
 [supabase-rest]: ../mobile/app/src/main/java/com/lostfound/app/core/supabase/SupabaseRest.kt
-[api-client]: ../mobile/app/src/main/java/com/lostfound/app/data/remote/ApiClient.kt
 [verification-repo]: ../mobile/app/src/main/java/com/lostfound/app/data/remote/VerificationRepository.kt
 [post-repo]: ../mobile/app/src/main/java/com/lostfound/app/data/repository/PostRepository.kt
 [compressor]: ../mobile/app/src/main/java/com/lostfound/app/core/image/ImageCompressor.kt

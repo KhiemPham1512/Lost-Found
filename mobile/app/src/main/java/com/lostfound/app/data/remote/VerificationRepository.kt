@@ -1,6 +1,7 @@
 package com.lostfound.app.data.remote
 
-import org.json.JSONObject
+import com.lostfound.app.core.api.BackendApi
+import kotlinx.coroutines.CancellationException
 
 data class VerificationQuestion(
     val id: String,
@@ -24,67 +25,25 @@ data class ClaimAnswer(
     val answerText: String
 )
 
-class VerificationRepository(
-    private val apiClient: ApiClient = ApiClient()
-) {
+/** GET /posts/{id}/questions qua [BackendApi] (client HTTP chung, lỗi tiếng Việt). */
+class VerificationRepository {
 
-    suspend fun getQuestions(
-        postId: String
-    ): Result<QuestionsResponse> {
-        val result = apiClient.get("/posts/$postId/questions")
-
-        return result.fold(
-            onSuccess = { response ->
-                try {
-                    if (!response.isSuccessful) {
-                        return@fold Result.failure(
-                            Exception(extractError(response.body))
-                        )
-                    }
-
-                    val json = JSONObject(response.body)
-                    val questionsJson = json.getJSONArray("questions")
-
-                    val questions = buildList {
-                        for (i in 0 until questionsJson.length()) {
-                            val item = questionsJson.getJSONObject(i)
-
-                            add(
-                                VerificationQuestion(
-                                    id = item.getString("id"),
-                                    position = item.getInt("position"),
-                                    questionText = item.getString("question_text")
-                                )
-                            )
-                        }
-                    }
-
-                    Result.success(
-                        QuestionsResponse(
-                            postId = json.getString("post_id"),
-                            questions = questions,
-                            attemptsLeft = json.getInt("attempts_left")
-                        )
-                    )
-                } catch (e: Exception) {
-                    Result.failure(e)
-                }
-            },
-            onFailure = { error ->
-                Result.failure(error)
-            }
-        )
-    }
-
-    private fun extractError(body: String): String {
-        return try {
-            val json = JSONObject(body)
-            json.optString(
-                "detail",
-                json.optString("message", "API request thất bại")
+    suspend fun getQuestions(postId: String): Result<QuestionsResponse> = try {
+        val json = BackendApi.questions(postId)
+        val questionsJson = json.getJSONArray("questions")
+        Result.success(
+            QuestionsResponse(
+                postId = json.getString("post_id"),
+                questions = (0 until questionsJson.length()).map { i ->
+                    val item = questionsJson.getJSONObject(i)
+                    VerificationQuestion(item.getString("id"), item.getInt("position"), item.getString("question_text"))
+                },
+                attemptsLeft = json.getInt("attempts_left")
             )
-        } catch (_: Exception) {
-            "API request thất bại: $body"
-        }
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 }
