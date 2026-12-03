@@ -329,7 +329,7 @@ Không cần token.
 ```
 `username` là **handle công khai** do hệ thống tự sinh từ email (ví dụ `abc`, hoặc `abc4821` nếu trùng). Người khác thấy handle, **không thấy email**.
 
-Lỗi: `409` email đã đăng ký · `400` mật khẩu quá yếu · `422` dữ liệu sai.
+Lỗi: `409` email đã đăng ký · `400` mật khẩu quá yếu · `422` dữ liệu sai · `502` Supabase Auth từ chối tạo tài khoản, hoặc mất kết nối khi tạo hồ sơ · `500` tạo hồ sơ thất bại. Khi bước tạo hồ sơ lỗi (kể cả timeout), backend xóa user vừa tạo ở Auth để người dùng đăng ký lại được bằng cùng email.
 
 Sau khi đăng ký thành công, app **tự đăng nhập** bằng email + mật khẩu qua Supabase Auth.
 
@@ -829,7 +829,7 @@ Ghi chú:
 | `POST /admin/reports/{id}/resolve` | `{"action": "...", "note": "..."}` | Xử lý báo cáo. `action`: `REMOVE_POST` (gỡ bài), `BAN_USER` (khóa tài khoản người bị báo cáo), `KEEP` (đã xử lý, giữ nguyên), `DISMISS` (không vi phạm, trạng thái `DISMISSED`). **`note` bắt buộc**. Người báo cáo nhận thông báo `REPORT_UPDATED` | ✅ |
 | `POST /admin/posts/{id}/remove` | `{"reason": "..."}` | Gỡ bài (`REMOVED`), đóng các yêu cầu đang mở, **thông báo cho chủ bài kèm lý do** (`POST_REMOVED`) | ✅ |
 | `POST /admin/posts/{id}/restore` | không | Khôi phục bài đã gỡ | ✅ |
-| `POST /admin/users/{id}/ban` | `{"reason": "..."}` | Khóa tài khoản: đặt `is_banned`, chặn đăng nhập, gỡ các bài đang hoạt động của họ | ✅ |
+| `POST /admin/users/{id}/ban` | `{"reason": "..."}` | Khóa tài khoản: đặt `is_banned`, chặn đăng nhập, gỡ các bài đang hoạt động của họ. Gọi lại với tài khoản đã khóa trả 200 và chỉ thử lại bước chặn đăng nhập ở Auth (dùng khi lần trước `login_blocked:false`) | ✅ |
 | `POST /admin/users/{id}/unban` | `{"reason": "..."}` | Mở khóa | ✅ |
 | `POST /admin/conversations/{id}/lock` | `{"reason": "..."}` | Khóa hội thoại: hai bên chỉ còn đọc. Log `LOCK_CONVERSATION` | ✅ |
 
@@ -866,9 +866,11 @@ Người báo cáo nhận thông báo `REPORT_UPDATED` với nội dung theo k�
   "affected_reports": 3, "banned_user_id": null, "login_blocked": null
 }
 ```
-Với `BAN_USER`: `banned_user_id` là ID người bị khóa, `login_blocked` cho biết đã chặn được đăng nhập ở Supabase Auth chưa. Nếu là `false`, tài khoản **vẫn bị khóa trong hệ thống** (mọi API đã từ chối họ) nhưng cần kiểm tra thủ công trong Supabase Authentication.
+Với `BAN_USER`: `banned_user_id` là ID người bị khóa, `login_blocked` cho biết đã chặn được đăng nhập ở Supabase Auth chưa. Nếu là `false`, tài khoản **vẫn bị khóa trong hệ thống** (mọi API đã từ chối họ) nhưng cần kiểm tra thủ công trong Supabase Authentication, hoặc gọi lại `POST /admin/users/{id}/ban` để thử lại.
 
-Lỗi: `400` `REMOVE_POST` cho báo cáo không phải về bài, người bị khóa không thuộc cuộc trò chuyện, hoặc định khóa một quản trị viên · `403` · `404` · `409` báo cáo đã được xử lý, bài đã bị gỡ hoặc xóa, hoặc tài khoản đã bị khóa · `422` thiếu hoặc quá ngắn `note`, hoặc thiếu `user_id` khi báo cáo hội thoại.
+Nếu bài đã bị gỡ/xóa (với `REMOVE_POST`) hoặc người đó đã bị khóa (với `BAN_USER`) từ trước, báo cáo vẫn được đóng `RESOLVED` mà không đổi gì thêm; nhật ký ghi `RESOLVE_REPORT`. `BAN_USER` vẫn thử lại bước chặn đăng nhập ở Auth.
+
+Lỗi: `400` `REMOVE_POST` cho báo cáo không phải về bài, người bị khóa không thuộc cuộc trò chuyện, hoặc định khóa một quản trị viên · `403` · `404` · `409` báo cáo đã được xử lý · `422` thiếu hoặc quá ngắn `note`, hoặc thiếu `user_id` khi báo cáo hội thoại.
 
 Ví dụ phản hồi của `GET /admin/conversations/{id}/messages`:
 ```json
@@ -1115,7 +1117,8 @@ Thứ tự ổn định: thời gian tạo giảm dần, rồi ID giảm dần.
 - **Moderation:** `reason` bắt buộc 3–500 ký tự sau cắt khoảng trắng. Gỡ/khôi phục
   bài trả `{id,status}`; khóa hội thoại trả `{id,is_locked}`; khóa/mở khóa tài khoản
   trả `{id,is_banned,login_blocked}`. Khóa vẫn có hiệu lực trong database nếu Auth
-  lỗi (`login_blocked:false`); mở khóa Auth thất bại trả 502 và giữ nguyên khóa.
+  lỗi (`login_blocked:false`); khóa lại tài khoản đã khóa trả 200 và chỉ thử lại
+  bước chặn ở Auth; mở khóa Auth thất bại trả 502 và giữ nguyên khóa.
   Mở khóa không tự khôi phục bài hoặc chat.
 
 Các endpoint mới có response schema trong OpenAPI. 🧪 là kết quả kiểm thử cục bộ,

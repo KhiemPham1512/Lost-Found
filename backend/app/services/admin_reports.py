@@ -425,13 +425,16 @@ def resolve_report(
 
     banned_user_id = None
     action = body.action
+    changed = True
 
     if action == "REMOVE_POST":
         if not post_id:
             raise HTTPException(
                 status_code=400, detail="Báo cáo này không nhắm vào một bài đăng"
             )
-        remove_post(conn, admin_id, post_id, body.note, report_id)
+        changed = remove_post(
+            conn, admin_id, post_id, body.note, report_id, already_ok=True
+        )
 
     elif action == "BAN_USER":
         if post_id:
@@ -458,13 +461,14 @@ def resolve_report(
                     detail="Người này không thuộc cuộc trò chuyện bị báo cáo",
                 )
             banned_user_id = body.user_id
-        ban_user(conn, admin_id, banned_user_id, body.note, report_id)
+        changed = ban_user(conn, admin_id, banned_user_id, body.note, report_id)
 
-    elif action == "KEEP":
+    # Đối tượng đã bị gỡ/khóa từ trước: vẫn đóng báo cáo và ghi ai đã xử lý
+    if action == "KEEP" or not changed:
         log_action(
             conn, admin_id, "RESOLVE_REPORT", "REPORT", report_id, report_id, body.note
         )
-    else:  # DISMISS
+    elif action == "DISMISS":
         log_action(
             conn, admin_id, "DISMISS_REPORT", "REPORT", report_id, report_id, body.note
         )
