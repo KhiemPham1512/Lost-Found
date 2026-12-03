@@ -609,6 +609,9 @@ grant  update (read_at) on public.notifications to authenticated;   -- nút "Đ�
 
 revoke update on public.messages from authenticated, anon;
 grant  update (read_at) on public.messages to authenticated;
+-- created_at/read_at do database đặt; client chỉ gửi các cột dưới đây
+revoke insert on public.messages from authenticated, anon;
+grant  insert (conversation_id, sender_id, type, content, image_path) on public.messages to authenticated;
 
 -- profiles: ai đã đăng nhập cũng xem được thông tin công khai; chỉ sửa hồ sơ của mình
 create policy profiles_select on public.profiles
@@ -618,7 +621,7 @@ create policy profiles_update_own on public.profiles
 
 -- user_private: chỉ chủ tài khoản hoặc admin; KHÔNG ai khác thấy số điện thoại
 create policy user_private_select on public.user_private
-  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+  for select to authenticated using (user_id = auth.uid());   -- admin chỉ xem số đã che qua backend
 
 -- danh mục & tag: đọc tự do khi đã đăng nhập
 create policy categories_select on public.categories for select to authenticated using (true);
@@ -670,6 +673,10 @@ create policy messages_insert on public.messages
   for insert to authenticated with check (
     sender_id = auth.uid()
     and type in ('TEXT', 'IMAGE')
+    and (
+      (type = 'TEXT' and image_path is null)
+      or (type = 'IMAGE' and image_path like conversation_id::text || '/' || auth.uid()::text || '/%')
+    )
     and exists (select 1 from public.conversations c
                 where c.id = conversation_id
                   and not c.is_locked

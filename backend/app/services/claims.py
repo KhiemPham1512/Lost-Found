@@ -50,15 +50,17 @@ def list_claims(
 def _check_can_claim(conn: psycopg.Connection, user_id: str, post_id: UUID) -> int:
     """Kiểm tra người này có được phép xác minh bài này không. Trả về số lượt còn lại."""
     post = conn.execute(
-        "select author_id, status from public.posts where id = %s for update",
+        "select author_id, status, expires_at <= now() from public.posts "
+        "where id = %s for update",
         (post_id,),
     ).fetchone()
     if post is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài đăng")
-    author_id, status = post
+    author_id, status, past_due = post
     if str(author_id) == user_id:
         raise HTTPException(status_code=403, detail="Đây là bài của bạn")
-    if status != "ACTIVE":
+    # Cron hết hạn chạy mỗi giờ: bài quá hạn vẫn ACTIVE tới lượt chạy kế tiếp.
+    if status != "ACTIVE" or past_due:
         raise HTTPException(status_code=409, detail="Bài đăng không còn hoạt động")
 
     (active,) = require_row(

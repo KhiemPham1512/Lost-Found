@@ -134,3 +134,13 @@ transaction-local `app.demo_user_ids` JSON array and preserves existing profiles
 
 `reset.sql` and `dev_clean_test_data.sql` are destructive development helpers;
 neither is part of the test or seed workflow.
+
+## Chat insert and phone RLS (not yet applied to live)
+
+`patches/20261203_chat_insert_and_phone_rls.sql` (audit #7, #8), also in `schema.sql`.
+Clients may insert only `conversation_id, sender_id, type, content, image_path`
+(`created_at`/`read_at` come from defaults); an IMAGE message must use a path
+`<conversation_id>/<sender_id>/...`, a TEXT message must have none. `user_private`
+is readable only by its owner (admins see masked numbers through the backend).
+Run as database owner; safe to apply twice. Merging the source does not apply it
+to the hosted database; applying live needs separate approval.
