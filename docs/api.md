@@ -334,7 +334,7 @@ Lỗi: `409` email đã đăng ký · `400` mật khẩu quá yếu · `422` d�
 Sau khi đăng ký thành công, app **tự đăng nhập** bằng email + mật khẩu qua Supabase Auth.
 
 #### `PUT /me/phone` ✅
-Lưu số điện thoại (không công khai, chỉ chính chủ và admin xem được).
+Lưu số điện thoại (không công khai: chỉ chính chủ đọc được; admin chỉ thấy bản đã che qua backend).
 ```json
 // Request
 { "phone": "0901234567" }
@@ -1124,6 +1124,7 @@ Thứ tự ổn định: thời gian tạo giảm dần, rồi ID giảm dần.
 Các endpoint mới có response schema trong OpenAPI. 🧪 là kết quả kiểm thử cục bộ,
 không đồng nghĩa mã đã được triển khai lên Render.
 
+Bài quá `expires_at` không nhận thêm yêu cầu xác minh ngay cả khi cron chưa chạy (`409`).
 Cron gọi `public.expire_posts()` mỗi giờ: bài ACTIVE quá hạn chuyển EXPIRED,
 yêu cầu đang mở bị đóng, chat bị khóa và chủ bài nhận thông báo POST_EXPIRED.
 Cài bằng `supabase/install_cron.sql` sau migration; người dùng ứng dụng không
