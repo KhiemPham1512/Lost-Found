@@ -28,7 +28,7 @@ object AuthRepository {
             // Tài khoản đã tạo: thử đăng ký lại sẽ bị 409, nên chỉ người dùng sang Đăng nhập.
             throw ApiException(
                 (e as? ApiException)?.status ?: 0,
-                "Đã tạo tài khoản nhưng chưa đăng nhập được (${e.message ?: "lỗi mạng"}). Hãy đăng nhập bằng email vừa đăng ký."
+                "Đã tạo tài khoản nhưng chưa đăng nhập được. Hãy đăng nhập bằng email vừa đăng ký."
             )
         }
     }

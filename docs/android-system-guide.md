@@ -413,11 +413,11 @@ Trong [SupabaseRest.kt][supabase-rest], `authed` lấy token hiện tại, gắn
 
 Publishable key là cấu hình client được phép có; JWT xác định người dùng và RLS kiểm soát từng dòng. Không đặt secret/service key trong BuildConfig hoặc APK. “Có RLS” cũng không có nghĩa mọi điều kiện UI không cần kiểm tra; cả trải nghiệm phía client và quyền thật phía server đều có vai trò riêng.
 
-### 7.3 Đường xác minh hiện có không hoàn toàn trùng đường mạng chung
+### 7.3 Đường xác minh dùng chung đường mạng
 
 [VerificationRepository.kt][verification-repo] lấy câu hỏi qua `BackendApi.questions` (OkHttp chung, lỗi qua `Http.errorMessage`), trả `Result<QuestionsResponse>`; `CancellationException` được ném lại.
 
-`Result.success(ApiResponse(...))` ở lớp này **không đồng nghĩa HTTP thành công**: status 4xx vẫn có thể nằm trong ApiResponse. Repository kiểm tra `isSuccessful` trước khi parse dữ liệu và trả `Result.failure` cho lớp UI khi cần. Khi giải thích code, phân biệt lỗi truyền tải, lỗi HTTP và lỗi parse JSON.
+Lỗi HTTP (4xx/5xx) thành `ApiException` tiếng Việt ngay ở lớp mạng chung, nên `Result.failure` mang câu báo hiển thị được bằng `userMessage()`. Khi giải thích code, vẫn phân biệt lỗi truyền tải, lỗi HTTP và lỗi parse JSON.
 
 ## 8. Đăng bài có ảnh: theo hết chuỗi gọi
 
