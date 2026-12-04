@@ -9,7 +9,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,9 +85,11 @@ fun ChatScreen(conversationId: String, onBack: () -> Unit, onReport: (String, St
         }
         Text(if (connected) "Cập nhật trực tiếp" else "Đang kết nối lại · Có thể tải lại", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
         when {
-            error != null -> ErrorView(error!!, { scope.launch { load() } }, Modifier.weight(1f))
+            // Đã có hội thoại thì lỗi làm mới chỉ hiện một dòng, giữ nguyên tin đang xem.
+            error != null && chat == null -> ErrorView(error!!, { scope.launch { load() } }, Modifier.weight(1f))
             chat == null -> LoadingView(Modifier.weight(1f))
             else -> {
+                error?.let { Text("Chưa tải lại được: $it", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error) }
                 Text(chat!!.postTitle ?: "Bài đăng không còn xem được", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
                 chat!!.peerUsername?.let { Text("@$it", Modifier.padding(horizontal = 16.dp)) }
                 if (chat!!.locked) Text("Hội thoại đã khóa · Chỉ đọc", Modifier.padding(16.dp))
@@ -96,14 +100,14 @@ fun ChatScreen(conversationId: String, onBack: () -> Unit, onReport: (String, St
                     if (messages.isEmpty()) item { Text("Chưa có tin nhắn") }
                     items(messages, key = { it.id }) { message ->
                         val mine = message.senderId == SessionStore.userId
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+                        if (message.type == "SYSTEM") SystemMessage(message) else Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
                             Surface(
                                 modifier = Modifier.widthIn(max = 300.dp),
                                 shape = MaterialTheme.shapes.medium,
                                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer
                             ) {
                                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(if (message.type == "SYSTEM") "Hệ thống" else if (mine) "Bạn" else chat!!.peerName, style = MaterialTheme.typography.labelSmall)
+                                    Text(if (mine) "Bạn" else chat!!.peerName, style = MaterialTheme.typography.labelSmall)
                                     if (message.type == "IMAGE") {
                                         TextButton(onClick = { viewingImage = message }) { Text("Xem ảnh riêng tư") }
                                     } else Text(message.content.orEmpty())
@@ -181,5 +185,19 @@ fun ChatScreen(conversationId: String, onBack: () -> Unit, onReport: (String, St
     }
     viewingImage?.let { image ->
         com.lostfound.app.ui.chat.ChatImageDialog(conversationId, image, onDismiss = { viewingImage = null })
+    }
+}
+
+/** Tin hệ thống căn giữa, khác bong bóng của hai bên (MVP). */
+@Composable
+fun SystemMessage(message: ChatMessage) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            message.content.orEmpty(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Text(Formatters.dateTime(message.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

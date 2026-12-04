@@ -56,6 +56,9 @@ object BackendApi {
     suspend fun readClaims(postId: String, limit: Int, offset: Int): JSONObject =
         send("GET", "/posts/$postId/claims?limit=$limit&offset=$offset")
 
+    /** GET /posts/{id}/questions — câu hỏi xác minh và số lượt còn lại. */
+    suspend fun questions(postId: String): JSONObject = send("GET", "/posts/$postId/questions")
+
     suspend fun submitClaim(postId: String, answers: org.json.JSONArray): JSONObject =
         send("POST", "/posts/$postId/claims", JSONObject().put("answers", answers), oneShot = true)
 

@@ -1,5 +1,6 @@
 package com.lostfound.app.ui.post
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,6 +99,8 @@ fun CreatePostScreen(
     var showTime by remember { mutableStateOf(false) }
 
     LaunchedEffect(s.createdPostId) { s.createdPostId?.let(onCreated) }
+    // Rời màn lúc đang gửi sẽ hủy việc chờ phản hồi trong khi bài có thể đã được tạo → đăng lại thành bài trùng.
+    BackHandler(enabled = s.submitting) {}
 
     // Photo Picker của Android: không cần xin quyền đọc bộ nhớ
     val pickImages = rememberLauncherForActivityResult(
@@ -112,7 +115,7 @@ fun CreatePostScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBar(title = "Đăng bài", onBack = onBack)
+        TopBar(title = "Đăng bài", onBack = if (s.submitting) null else onBack)
         Column(
             modifier = Modifier
                 .fillMaxSize()

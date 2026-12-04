@@ -63,7 +63,15 @@ fun DetailScreen(
                 color = CardWhite,
                 shadowElevation = 8.dp
             ) {
-                Button(
+                val closedReason = if (isMine) null else post.claimClosedReason()
+                if (closedReason != null) {
+                    Text(
+                        text = closedReason,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center
+                    )
+                } else Button(
                     onClick = {
                             onVerify()
                     },
