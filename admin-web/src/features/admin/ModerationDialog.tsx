@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { api } from "@/lib/api";
+import { notViewLogged } from "./ReportedMessages";
 
 export type ModerationAction = {
   label: string;
@@ -29,7 +30,7 @@ export function ModerationDialog({
         action.needsReason ? { reason: reason.trim() } : {},
       ),
     onSuccess: async () => {
-      await cache.invalidateQueries();
+      await cache.invalidateQueries({ predicate: notViewLogged });
     },
   });
   useEffect(() => {
