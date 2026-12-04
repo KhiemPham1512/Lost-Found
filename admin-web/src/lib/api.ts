@@ -21,15 +21,20 @@ export async function api<T>(
         : AbortSignal.timeout(60000),
     },
   );
-  if (response.status === 401 || response.status === 403) {
+  const failure = response.ok ? null : await response.json().catch(() => null);
+  // Only this 403 (backend get_admin_user_id) means the admin role itself is gone.
+  if (
+    response.status === 401 ||
+    (response.status === 403 &&
+      failure?.detail === "Chỉ quản trị viên mới được truy cập")
+  ) {
     await supabase.auth.signOut({ scope: "local" });
     throw new Error("Phiên đăng nhập hoặc quyền quản trị không còn hợp lệ");
   }
   if (!response.ok) {
-    const error = await response.json().catch(() => null);
     throw new Error(
-      body !== undefined && typeof error?.detail === "string"
-        ? error.detail
+      body !== undefined && typeof failure?.detail === "string"
+        ? failure.detail
         : "Không tải được dữ liệu. Vui lòng thử lại.",
     );
   }

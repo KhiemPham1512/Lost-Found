@@ -35,6 +35,10 @@ export function ReportedMessages({
   const messages = useInfiniteQuery({
     queryKey: ["reported-messages", conversationId],
     enabled: inspecting,
+    // Every read is logged as VIEW_CONVERSATION, so only an explicit click may refetch.
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam, signal }) => {
       const result = await api<MessagePage>(

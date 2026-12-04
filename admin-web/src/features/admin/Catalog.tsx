@@ -121,7 +121,8 @@ export function Catalog({
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState("");
   const [offset, setOffset] = useState(0);
-  const [status, setStatus] = useState("");
+  const defaultStatus = tab === "reports" ? "PENDING" : "";
+  const [status, setStatus] = useState(defaultStatus);
   const [type, setType] = useState("");
   const typeOptions = typeFilters[tab];
   const [reportId, setReportId] = useState(initialReportId);
@@ -146,6 +147,11 @@ export function Catalog({
       returnFocus.current = undefined;
     }
   }, [detailId, result.isFetching]);
+  useEffect(() => {
+    // The last row of a page was removed: show the last page that still has rows.
+    if (result.data && !result.data.items.length && offset > 0)
+      setOffset(Math.max(0, Math.ceil(result.data.total / 20) * 20 - 20));
+  }, [result.data, offset]);
   function search(event: FormEvent) {
     event.preventDefault();
     setQuery(draft.trim());
@@ -250,11 +256,13 @@ export function Catalog({
         <Button
           type="button"
           variant="ghost"
-          disabled={!draft && !query && !status && !type && offset === 0}
+          disabled={
+            !draft && !query && status === defaultStatus && !type && offset === 0
+          }
           onClick={() => {
             setDraft("");
             setQuery("");
-            setStatus("");
+            setStatus(defaultStatus);
             setType("");
             setOffset(0);
           }}
