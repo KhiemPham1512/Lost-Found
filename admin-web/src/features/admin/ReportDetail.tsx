@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { labels } from "./DataTable";
 import type { ReportDetailData } from "./types";
-import { ReportedMessages } from "./ReportedMessages";
+import { ReportedMessages, notViewLogged } from "./ReportedMessages";
 import { CatalogDetail } from "./CatalogDetail";
 import { ModerationDialog, type ModerationAction } from "./ModerationDialog";
 
@@ -42,7 +42,7 @@ export function ReportDetail({ id, back }: { id: string; back: () => void }) {
         `Đã cập nhật ${data.affected_reports} báo cáo cùng đối tượng.${data.login_blocked === false ? " Thay đổi đã lưu trong hệ thống; đồng bộ khóa đăng nhập với Supabase Auth chưa thành công." : ""}`,
       );
       setNote("");
-      await cache.invalidateQueries();
+      await cache.invalidateQueries({ predicate: notViewLogged });
     },
     onError: async () => {
       await cache.invalidateQueries({ queryKey: ["report", id] });

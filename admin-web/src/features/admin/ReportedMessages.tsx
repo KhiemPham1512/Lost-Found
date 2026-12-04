@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  type Query,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -9,6 +10,10 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ReportedImage } from "./ReportedImage";
+
+/** Invalidate-all filter: re-reading messages would log another VIEW_CONVERSATION. */
+export const notViewLogged = (query: Query) =>
+  query.queryKey[0] !== "reported-messages";
 
 type MessagePage = {
   messages: {
